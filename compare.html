@@ -150,7 +150,7 @@ boot();
       const src = pk.contentDocument, p = src.querySelector('aside.peek'); if (!p) continue;
       const css = [...src.querySelectorAll('link[rel=stylesheet],style')].map(n => n.outerHTML).join('');
       const root = [...src.documentElement.attributes].map(a => `${a.name}="${a.value}"`).join(' ');
-      const d = col.contentDocument; d.open(); d.write(`<!doctype html><html ${root}><head><base href="${location.origin}/">${css}<style>html,body{margin:0;height:auto!important;overflow:auto!important}aside.peek{position:static!important;width:400px!important;height:auto!important;max-height:none!important;transform:none!important}aside.peek .pk-b{overflow:visible!important;height:auto!important;max-height:none!important}</style></head><body><aside class="${p.className}">${p.innerHTML}</aside></body></html>`); d.close();
+      const d = col.contentDocument; d.open(); d.write(`<!doctype html><html ${root}><head><base href="${new URL(".", location.href).href}">${css}<style>html,body{margin:0;height:auto!important;overflow:auto!important}aside.peek{position:static!important;width:400px!important;height:auto!important;max-height:none!important;transform:none!important}aside.peek .pk-b{overflow:visible!important;height:auto!important;max-height:none!important}</style></head><body><aside class="${p.className}">${p.innerHTML}</aside></body></html>`); d.close();
       const fit = () => { const a = d.querySelector('aside'); if (a) col.style.height = `${Math.min(a.scrollHeight, 6000)}px`; };
       setTimeout(fit, 500); setTimeout(fit, 2500);
     }
