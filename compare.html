@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/hds-tokens.css">
+<title>상세 시안 — 정보 패널 · 크게 보기</title>
+<!-- 로컬 비교용(커밋하지 않음): 같은 프로토타입 두 벌을 띄워 정보 패널과 크게 보기를 나란히 봄 -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.5 'Pretendard Variable',Pretendard,system-ui,sans-serif;background:var(--fill,#f7f7f8);color:var(--ink,#28292c)}
+  header{display:flex;justify-content:space-between;align-items:center;gap:var(--spacing-8);padding:var(--spacing-6) var(--spacing-8);background:var(--bg-surface);border-bottom:var(--border-1) solid var(--line,#eee)}
+  .seg{display:flex;gap:var(--spacing-2);padding:var(--spacing-2);border-radius:var(--radius-full);background:var(--fill,#f7f7f8)}
+  .seg button{height:36px;min-width:76px;padding:0 var(--spacing-8);border:0;border-radius:var(--radius-full);background:none;font:var(--font-medium) var(--text-14)/1 inherit;font-family:inherit;font-size:var(--text-14);color:var(--typography-black-60);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+  .seg button:hover{color:var(--ink,#28292c)}
+  .seg button[aria-pressed="true"]{background:var(--bg-surface);color:var(--ink,#28292c);font-weight:var(--font-bold);box-shadow:0 0 0 var(--border-1) rgba(17,17,26,.04),var(--shadow-xs)}
+  main{flex:1;min-height:0;display:flex;padding:12px 16px 16px}
+  #bar{flex:0 0 16px;cursor:col-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
+  #bar::after{content:"";width:4px;height:48px;border-radius:2px;background:#c7c8cc}
+  body.drag{cursor:col-resize;user-select:none}
+  body.drag iframe{pointer-events:none}
+  section{display:flex;flex-direction:column;min-height:0}
+  section{min-width:0}
+  section:first-child{flex:0 0 var(--left,50%)}
+  section:last-child{flex:1}
+  h2{margin:0 0 6px;font-size:13px}
+  .win{flex:1;min-height:0;position:relative;overflow:hidden}
+  iframe{position:absolute;left:0;top:0;border:0;outline:1px solid #dfe0e3;background:#fff;transform-origin:0 0;visibility:hidden}
+body.solo main{display:block}
+body.solo main>*:not(:first-child){display:none}
+body.solo main>:first-child{height:100%}
+</style>
+<header>
+  <div class="seg" role="group" aria-label="시안 종류">
+    <button data-v="now" aria-pressed="false">현재</button><button data-v="tl" aria-pressed="true">시안</button></div><div class="seg"><select id="case" aria-label="과정 데이터" style="border:0;background:transparent;font:inherit;padding:0 var(--spacing-6);height:36px"><option value="team">신임 팀장 (강사 6명)</option><option value="mba">MBAi 전략경영 (소개 없음)</option><option value="many">AI 문제 해결 (강사 9명)</option><option value="long">영업 전략 (기존)</option><option value="deep">커리큘럼 · 장›절›항›목 여러 단계 (가상)</option><option value="cur_2lv">커리큘럼 · 장›콘텐츠 (가상)</option><option value="cur_flat">커리큘럼 · 콘텐츠만 14개 (가상)</option><option value="cur_task">커리큘럼 · 시험 2 + 과제 2 (가상)</option><option value="sale">가격 · 20% 할인 (가상)</option><option value="core">★ 핵심 요약만 모아보기</option><option value="empty">빈 데이터</option><option value="ar_long">아티클 · 원문 HTML 17만 자</option><option value="ar_bio">아티클 · 작성자 2명, 소개 967자</option><option value="ar_noauth">아티클 · 작성자 없음</option><option value="cn">카드뉴스 · 11장, 긴 제목 (요약·소개 없음)</option><option value="vd_title">영상 · 제목 85자</option><option value="vd_nodesc">영상 · 소개 없음</option><option value="vd_desc">영상 · 소개 884자, HTML 섞임</option><option value="sr_many">시리즈 · 116편</option><option value="sr_one">시리즈 · 1편</option><option value="sr_sk">시리즈 · 스킬 163개, 64편</option></select>
+  </div>
+  <div class="seg" role="group" aria-label="기기">
+    <button data-d="web" aria-pressed="true">웹</button><button data-d="tab" aria-pressed="false">태블릿</button><button data-d="mo" aria-pressed="false">모바일</button>
+  </div>
+</header>
+
+<main>
+  <section><h2>리스트 + 정보 패널</h2><div class="win"><iframe id="pk" title="정보 패널"></iframe></div></section>
+  <div id="bar" role="separator" aria-orientation="vertical" aria-label="너비 조절" title="끌어서 너비 조절 · 두 번 눌러 처음으로"></div>
+  <section><h2>크게 보기</h2><div class="win"><iframe id="full" title="크게 보기"></iframe></div></section>
+</main>
+<script>
+const pk = document.getElementById('pk'), full = document.getElementById('full'), main = document.querySelector('main');
+const DEV = { web: [1440, 900], tab: [834, 1112], mo: [390, 844] };
+let mode = 'tl', dev = 'web', run = 0;
+const cs = document.getElementById('case'); cs.value = localStorage.getItem('pkCase') || 'team';
+cs.addEventListener('change', () => { localStorage.setItem('pkCase', cs.value); boot(); });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async fn => { for (let i = 0; i < 80; i++) { const v = fn(); if (v) return v; await sleep(150); } };
+const press = f => f.contentDocument?.querySelector(`.pk-sw button[data-v="${mode}"]`)?.click();
+// 기기 크기 그대로 띄우고, 화면 전체를 칸에 맞게 줄임 (웹 · 태블릿은 칸 높이까지 채움)
+const fit = () => [pk, full].forEach(f => {
+  const win = f.parentElement, [w, h0] = DEV[dev], W = win.clientWidth - 2, H = win.clientHeight - 2;
+  let k = Math.min(1, W / w), h = h0;
+  if (dev === 'mo') k = Math.min(k, H / h0); else { h = Math.min(H / k, w * 1.45); k = Math.min(k, H / h); }
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  f.style.transform = `scale(${k})`;
+  f.style.left = Math.max(1, (win.clientWidth - w * k) / 2) + 'px'; f.style.top = '1px';
+});
+const load = async (f, hash) => {
+  f.style.visibility = 'hidden';
+  const done = new Promise(r => f.addEventListener('load', r, { once: true }));
+  f.src = `index.html?c=${f.id}-${dev}-${Date.now()}${hash}`;
+  await done;
+  const d = () => f.contentDocument;
+  await until(() => d().querySelector('.pk-sw'));
+  d().head.insertAdjacentHTML('beforeend', '<style>.pk-sw{display:none!important}</style>');
+  press(f);
+  return d;
+};
+const typeOf = () => ({ ar: '아티클', cn: '카드뉴스', vd: '영상', sr: '시리즈' })[(localStorage.getItem('pkCase') || '').split('_')[0]] || '과정';
+const boot = async () => {
+  const my = ++run; fit();
+  const d = await load(pk, '#contents');
+  document.body.classList.toggle('solo', cs.value === 'core');
+  if (cs.value === 'core') { fit(); await until(() => d().querySelector('#coregal section')); pk.style.visibility = 'visible'; return; }
+  const card = await until(() => d().querySelector(`.sec .card.ty-${typeOf()}[data-go]`) || d().querySelector(`.card.ty-${typeOf()}[data-go]`));
+  if (my !== run || !card) return;
+  const key = card.dataset.go;
+  if (!d().querySelector('aside.peek .pk-t')) card.click();
+  await until(() => d().querySelector('[data-real]'));
+  await sleep(400); pk.style.visibility = 'visible';
+  if (my !== run) return;
+  const e = await load(full, '#' + key);
+  await until(() => e().querySelector('article.dtp [data-real]'));
+  await sleep(300); full.style.visibility = 'visible'; link();
+};
+// 스크롤 연동: 같은 구역(소개 · 커리큘럼 …)의 같은 위치를 보도록 맞춤. 손댄 쪽이 기준
+let driver = null;
+const sides = { pk: () => ({ box: pk.contentDocument.querySelector('aside.peek .pk-b'), root: pk.contentDocument.querySelector('aside.peek .pk-b'), off: 90 }),
+  full: () => { const d = full.contentDocument, m = d.getElementById('main'); return { box: m && m.scrollHeight > m.clientHeight + 5 ? m : d.scrollingElement, root: d.querySelector('article.dtp'), off: 110 }; } };
+const marks = (x, id) => { const top = x.box === x.box.ownerDocument.scrollingElement ? 0 : x.box.getBoundingClientRect().top, y = x.box.scrollTop, out = [['', 0]];
+  x.root.querySelectorAll('.pk-s').forEach(s => { const l = s.querySelector('.lbl'); if (!l || !s.offsetHeight) return;
+    const k = [...l.childNodes].map(n => n.nodeName === 'SMALL' || n.nodeName === 'BUTTON' ? '' : n.textContent).join('').replace(/[0-9개]+$/, '').trim();
+    out.push([k, Math.max(0, s.getBoundingClientRect().top - top + y - x.off)]); });
+  out.push(['#end', x.box.scrollHeight - x.box.clientHeight]); return out; };
+const sync = from => { const to = from === 'pk' ? 'full' : 'pk', a = sides[from](), b = sides[to](); if (!a.root || !b.root) return;
+  const A = marks(a, from), B = marks(b, to), y = a.box.scrollTop, both = A.filter(m => B.some(n => n[0] === m[0]));
+  let i = both.length - 2; while (i > 0 && both[i][1] > y) i--;
+  const p = both[i], q = both[i + 1], P = B.find(n => n[0] === p[0]), Q = B.find(n => n[0] === q[0]);
+  const t = Math.min(1, Math.max(0, (y - p[1]) / Math.max(1, q[1] - p[1])));
+  b.box.scrollTo({ top: P[1] + t * (Q[1] - P[1]), behavior: 'instant' }); };
+const link = () => { driver = null; [['pk', pk], ['full', full]].forEach(([id, f]) => { const d = f.contentDocument; if (!d || d.__linked) return; d.__linked = 1;
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(n => d.addEventListener(n, () => { driver = id; }, { capture: true, passive: true }));
+  d.addEventListener('scroll', e => { if (driver !== id) return; if (id === 'pk' && !e.target.classList?.contains('pk-b')) return; if (id === 'full' && e.target !== d && e.target.id !== 'main') return; sync(id); }, { capture: true, passive: true }); }); };
+document.querySelector('header').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const k = b.dataset.d ? 'd' : 'v';
+  document.querySelectorAll(`header button[data-${k}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (k === 'v') { mode = b.dataset.v; press(pk); press(full); } else { dev = b.dataset.d; boot(); }
+});
+addEventListener('resize', fit);
+const bar = document.getElementById('bar');
+bar.addEventListener('pointerdown', ev => { bar.setPointerCapture(ev.pointerId); document.body.classList.add('drag'); });
+bar.addEventListener('pointermove', ev => { if (!bar.hasPointerCapture(ev.pointerId)) return; main.style.setProperty('--left', Math.min(Math.max(ev.clientX - 24, 260), innerWidth - 300) + 'px'); fit(); });
+bar.addEventListener('lostpointercapture', () => document.body.classList.remove('drag'));
+bar.addEventListener('dblclick', () => { main.style.removeProperty('--left'); fit(); });
+boot();
+</script>
+</html>
+<script>
+// 한눈에 보기: 콘텐츠 유형별 정보 패널을 끝까지 펼쳐 나란히
+(() => { const Z = .5, TYPES = ['과정', '아티클', '카드뉴스', '영상', '시리즈'], typeOf = v => v.startsWith('ar_') ? '아티클' : v === 'cn' ? '카드뉴스' : v.startsWith('vd_') ? '영상' : v.startsWith('sr_') ? '시리즈' : '과정', sleep = ms => new Promise(r => setTimeout(r, ms)), head = document.querySelector('header'), cs = document.getElementById('case'), pk = document.getElementById('pk');
+  const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = '유형별 한눈에 보기';
+  const seg = document.createElement('div'); seg.className = 'seg'; seg.appendChild(btn); cs.closest('.seg').after(seg);
+  let g = null, run = 0;
+  const close = () => { run++; g?.remove(); g = null; btn.setAttribute('aria-pressed', 'false'); };
+  const open = async () => { const me = ++run, was = cs.value; btn.setAttribute('aria-pressed', 'true');
+    g = document.createElement('div'); g.style.cssText = `position:fixed;left:0;right:0;bottom:0;top:${head.getBoundingClientRect().bottom}px;z-index:50;background:#f2f3f5;overflow:auto;padding:0 16px 16px`;
+    const bar = document.createElement('div'); bar.style.cssText = 'position:sticky;left:0;top:0;z-index:2;display:flex;gap:8px;padding:12px 0;background:#f2f3f5';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:flex-start;gap:16px';
+    const list = [...cs.options].filter(o => o.value !== 'core'); let pick = '전체';
+    const show = () => { [...row.children].forEach(x => { x.style.display = pick === '전체' || x.dataset.type === pick ? '' : 'none'; }); [...bar.children].forEach(c => { const on = c.dataset.type === pick; c.setAttribute('aria-pressed', on); c.style.background = on ? '#171719' : '#fff'; c.style.color = on ? '#fff' : '#171719'; }); };
+    ['전체', ...TYPES].forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.dataset.type = t; c.textContent = `${t} ${t === '전체' ? list.length : list.filter(o => typeOf(o.value) === t).length}`; c.style.cssText = 'border:1px solid #e3e3e6;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer'; c.onclick = () => { pick = t; g.scrollTo(0, 0); show(); }; bar.appendChild(c); });
+    g.append(bar, row); show();
+    document.body.appendChild(g);
+    for (const o of list) { if (me !== run) return;
+      const box = document.createElement('div'); box.style.cssText = `flex:none;width:${400 * Z}px`; box.dataset.type = typeOf(o.value);
+      const name = document.createElement('p'); name.textContent = typeOf(o.value) === '과정' ? `과정 · ${o.text}` : o.text; name.style.cssText = 'margin:0 0 8px;font-weight:700;font-size:13px;height:36px;line-height:18px;overflow:hidden';
+      const col = document.createElement('iframe'); col.title = o.text; col.style.cssText = `display:block;position:static;visibility:visible;width:400px;height:800px;border:0;background:#fff;zoom:${Z}`;
+      box.append(name, col); row.appendChild(box); show();
+      cs.value = o.value; cs.dispatchEvent(new Event('change')); await sleep(800);
+      for (let i = 0; i < 40 && pk.style.visibility !== 'visible'; i++) await sleep(200);
+      await sleep(1200); if (me !== run) return;
+      const src = pk.contentDocument, p = src.querySelector('aside.peek'); if (!p) continue;
+      const css = [...src.querySelectorAll('link[rel=stylesheet],style')].map(n => n.outerHTML).join('');
+      const root = [...src.documentElement.attributes].map(a => `${a.name}="${a.value}"`).join(' ');
+      const d = col.contentDocument; d.open(); d.write(`<!doctype html><html ${root}><head><base href="${location.origin}/">${css}<style>html,body{margin:0;height:auto!important;overflow:auto!important}aside.peek{position:static!important;width:400px!important;height:auto!important;max-height:none!important;transform:none!important}aside.peek .pk-b{overflow:visible!important;height:auto!important;max-height:none!important}</style></head><body><aside class="${p.className}">${p.innerHTML}</aside></body></html>`); d.close();
+      const fit = () => { const a = d.querySelector('aside'); if (a) col.style.height = `${Math.min(a.scrollHeight, 6000)}px`; };
+      setTimeout(fit, 500); setTimeout(fit, 2500);
+    }
+    cs.value = was; cs.dispatchEvent(new Event('change')); };
+  btn.addEventListener('click', e => { e.stopPropagation(); g ? close() : open(); });
+  head.addEventListener('click', e => { if (g && !btn.contains(e.target)) close(); });
+  cs.addEventListener('change', e => { if (g && e.isTrusted) close(); });
+})();
+</script>
